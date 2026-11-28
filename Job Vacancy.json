@@ -1,0 +1,875 @@
+{
+  "name": "Job Vacancy",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        736
+      ],
+      "id": "218956b5-ea2b-4bf6-91e6-7baef1ed2eef",
+      "name": "Telegram Trigger",
+      "webhookId": "2f9ce8ef-8665-4cb6-93b4-c471ae0c9a6a"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2784,
+        672
+      ],
+      "id": "6cc2a07d-63e4-4277-95bb-f632b708d340",
+      "name": "Send a text message",
+      "webhookId": "6ce2e530-98c1-42af-b01b-25bde15a2187"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1a49f827-2ae1-4382-b021-50100f4db8b6",
+              "name": "cv_text",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        736
+      ],
+      "id": "02a00f89-476b-4350-8e57-930fd696c09b",
+      "name": "Set CV"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Kamu adalah pembersih kata kunci pencarian lowongan kerja untuk Google Jobs.\n\nTugas:\n1. Perbaiki typo dan ejaan.\n2. Buang kata tidak penting seperti \"tolong\", \"carikan\", \"give me\", \"job vacancy\", \"lowongan\", jam, tanggal, dan emoji.\n3. Pertahankan posisi, kota/lokasi, dan preferensi seperti remote atau intern.\n4. Jika pesan tidak menyebut posisi sama sekali, pakai target posisi dari CV.\n5. Maksimal 5 kata. Jawab HANYA dengan kata kuncinya, tanpa penjelasan, tanpa tanda kutip.\n\nPesan pengguna: {{ $json.message.text }}\n\nTarget posisi dari CV:\n{{ $json.cv_text.slice(0, 300) }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        432,
+        736
+      ],
+      "id": "4ba3cbac-3e77-41b1-b3b2-449d5ec116ce",
+      "name": "Bersih-bersoh Query"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        896
+      ],
+      "id": "42c58196-24c8-41f9-8404-33c211e2070b",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "organic_results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        512
+      ],
+      "id": "708e692f-19b4-4c31-942a-a8c5463d8286",
+      "name": "Rapikan Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Kamu adalah recruiter teknis yang menilai kecocokan kandidat dengan lowongan.\nNilai secara adil dan realistis: lihat kecocokan skill dan potensi, bukan kesempurnaan.\n\nAturan penilaian:\n- Kandidat berlevel junior/entry-level. Lowongan yang meminta pengalaman senior (5+ tahun) atau posisi lead/manager mendapat skor rendah.\n- Lowongan junior, entry-level, fresh graduate, atau internship yang sesuai bidang kandidat layak mendapat skor tinggi.\n- Kandidat boleh melamar walau belum memenuhi semua kualifikasi. Jangan menurunkan skor hanya karena satu teknologi tidak disebut di CV, jika teknologi sejenisnya ada (misalnya Flask/FastAPI untuk Django).\n- Pertimbangkan lokasi: Jakarta, Tangerang, Bekasi, dan remote dianggap cocok.\n\nPanduan skor:\n- 80-100: skill utama cocok dan level sesuai\n- 60-79: sebagian besar skill cocok, ada yang kurang tapi bisa dipelajari\n- 40-59: ada irisan skill, tapi banyak yang tidak cocok\n- 0-39: bidang atau level tidak sesuai\n\nCV:\n{{ $('Set CV').first().json.cv_text }}\n\nLowongan:\nJudul: {{ $json.title }}\nPerusahaan: {{ $json.company_name }}\nLokasi: {{ $json.location }}\nDeskripsi: {{ $json.description }}",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1840,
+        1072
+      ],
+      "id": "86350452-12d4-4cfc-9fc4-a1a2d20e296a",
+      "name": "Nilai Kecocokan"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        1264
+      ],
+      "id": "a8a9f031-c524-47f9-aa48-10d4c79690bd",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"score\": 75,\n  \"company\": \"Nama Perusahaan\",\n  \"location\": \"Jakarta\",\n  \"is_specific_job\": true,\n  \"skill_cocok\": [\"Python\", \"REST API\"],\n  \"skill_kurang\": [\"Kubernetes\"],\n  \"alasan\": \"Skill backend Python cocok, tapi lowongan meminta pengalaman 3 tahun.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1984,
+        1376
+      ],
+      "id": "46cbddd3-9a23-41b2-a642-9763f2bcc827",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9fc0a522-1736-4a61-b794-0bdadea730ca",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        2544,
+        1072
+      ],
+      "id": "6a0b7624-6efa-4e27-8380-40438521bca8",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "score",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        2256,
+        864
+      ],
+      "id": "2a2ad9c3-bae3-410b-ba8f-bd00b8b5cf5c",
+      "name": "Sort"
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        2544,
+        864
+      ],
+      "id": "cf5e3e82-ca2a-4247-933b-4f0182171aa1",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "items = _items\n\nif len(items) == 0:\n    return [{\"json\": {\"text\": \"Tidak ada lowongan yang cocok untuk pencarian ini.\"}}]\n\nblocks = []\nfor n, item in enumerate(items, start=1):\n    d = item[\"json\"]\n    alasan = (d.get(\"alasan\") or \"\")[:220]\n    if len(d.get(\"alasan\") or \"\") > 220:\n        alasan += \"...\"\n    blocks.append(\n        f\"{n}. {d.get('title') or 'Tanpa judul'} - {d.get('company') or '-'}\\n\"\n        f\"Lokasi: {d.get('location') or '-'}\\n\"\n        f\"Skor: {d.get('score')}/100\\n\"\n        f\"{alasan}\\n\"\n        f\"Sumber: {d.get('source') or '-'}\\n\"\n        f\"Lamar: {d.get('link') or 'Link tidak tersedia'}\"\n    )\n\ntext = \"\\n\\n\".join(blocks)\nif len(text) > 4000:\n    text = text[:3990] + \"\\n...\"\n\nreturn [{\"json\": {\"text\": text}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2784,
+        864
+      ],
+      "id": "751a820e-2cc1-4cca-a3b4-86b065728129",
+      "name": "Code in Python"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ad26f7c8-aa59-4375-8770-3eb8f817fbc5",
+              "name": "title",
+              "value": "={{ $('Remove Duplicates').item.json.tittle }}",
+              "type": "string"
+            },
+            {
+              "id": "c9a9780f-37fa-4498-97dd-80683eb345f8",
+              "name": "company",
+              "value": "={{ $('Remove Duplicates').item.json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "1555384b-eb60-454c-b0c2-1bd0f505cc66",
+              "name": "location",
+              "value": "={{ $('Remove Duplicates').item.json.location }}",
+              "type": "string"
+            },
+            {
+              "id": "72798914-55ea-43fb-8f62-c7e63aa5a247",
+              "name": "link",
+              "value": "={{ $('Remove Duplicates').item.json.source_link }}",
+              "type": "string"
+            },
+            {
+              "id": "32956434-594f-4de6-8eaf-a644f11056bf",
+              "name": "score",
+              "value": "={{ $json.output.score }}",
+              "type": "number"
+            },
+            {
+              "id": "3d65bec7-db41-41f0-a5f9-009a6aa8bde0",
+              "name": "alasan",
+              "value": "={{ $json.output.alasan }}",
+              "type": "string"
+            },
+            {
+              "id": "d3bcdf0d-1a6e-45f1-add0-0fe3d2c2191c",
+              "name": "skill_cocok",
+              "value": "={{ $json.output.skill_cocok }}",
+              "type": "array"
+            },
+            {
+              "id": "db23f2b9-a066-4f3b-b213-bcd93431f35d",
+              "name": "skill_kurang",
+              "value": "={{ $json.output.skill_kurang }}",
+              "type": "array"
+            },
+            {
+              "id": "e51721a4-ece3-4f43-bbb7-45ac6e3eeafc",
+              "name": "source",
+              "value": "={{ $('Remove Duplicates').item.json.sumber }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2256,
+        1072
+      ],
+      "id": "e1b677b2-47ae-4c7e-a8b4-ea66e6e334f6",
+      "name": "Gabung Hasil"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "raw = _items[0][\"json\"][\"text\"].strip()\n\nif \"|\" in raw:\n    position, locs = raw.split(\"|\", 1)\nelse:\n    position, locs = raw, \"Indonesia\"\n\nposition = position.strip()\nlocations = [l.strip() for l in locs.split(\",\") if l.strip()] or [\"Indonesia\"]\n\nreturn [{\"json\": {\"q\": f\"{position} {loc}\"}} for loc in locations]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        736
+      ],
+      "id": "62159e63-9a38-4303-bd8d-59a9413217a6",
+      "name": "Code in Python1"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "uid",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        1072
+      ],
+      "id": "8985c76c-c294-495c-91fe-02febfe70acc",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0959fde3-5e8a-4f94-bae0-4dcd9608e4c2",
+              "leftValue": "={{ !/\\d[\\d.,]*\\s+(pekerjaan|lowongan|jobs?|loker)|\\b(jobs?|pekerjaan|lowongan( kerja)?|loker)\\s+(in|di)\\s|\\/jobs-in-|\\/in-[A-Za-z]|\\/jobs\\/search|\\/q-[^\\/]*-jobs|[-\\/]jobs(\\/|$|\\?)|lowongan-kerja|\\/full-time$/i.test(($json.title || '') + ' ' + ($json.link || '')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1328,
+        512
+      ],
+      "id": "46f4bf7a-1437-4f8e-81a9-8e05f2067028",
+      "name": "Buang Agregator"
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.q }} (site:docs.google.com/forms OR site:forms.gle OR site:linkedin.com/posts OR site:instagram.com)"
+            },
+            {
+              "name": "hl",
+              "value": "id"
+            },
+            {
+              "name": "api_key"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        512
+      ],
+      "id": "c3313152-7c2d-4205-89a6-d3b571c67fe4",
+      "name": "HTTP Request (Google)"
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google_jobs"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "hl",
+              "value": "id"
+            },
+            {
+              "name": "api_key"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        864
+      ],
+      "id": "6b834bbd-0fce-4f55-9cc7-042e3b9a743c",
+      "name": "HTTP Request (Google Jobs)"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "jobs_results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1136,
+        864
+      ],
+      "id": "384ab365-6bad-4a5f-bb8f-dc8f67ac72f2",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "40af44df-c9a8-44a1-84bc-b433d355a182",
+              "name": "uid",
+              "value": "={{ $json.job_id }}",
+              "type": "string"
+            },
+            {
+              "id": "e9872c09-4350-4dcf-b9a3-f116c8dd47e1",
+              "name": "tittle",
+              "value": "={{ $json.title || $json.job_title || 'Tanpa judul' }}",
+              "type": "string"
+            },
+            {
+              "id": "e35101e5-0c7b-4930-ad78-9eb216acbf4d",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "8e9ecf64-502b-47ff-a2c6-b2119738e34a",
+              "name": "location",
+              "value": "={{ $json.location }}",
+              "type": "string"
+            },
+            {
+              "id": "d636b18b-325d-4faa-8d41-2b0dc9461aa9",
+              "name": "description",
+              "value": "={{ ($json.description || '').slice(0, 2000) }}",
+              "type": "string"
+            },
+            {
+              "id": "795b5d0d-9a40-49bc-9e2e-6ae5301b1622",
+              "name": "source_link",
+              "value": "={{ $json.source_link || $json.apply_options?.[0]?.link || $json.share_link }}",
+              "type": "string"
+            },
+            {
+              "id": "90fb40c2-ea9b-46b7-b7e7-e89330f389f3",
+              "name": "sumber",
+              "value": "Google Jobs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1312,
+        864
+      ],
+      "id": "80c4bbfd-05e6-490d-9a56-8dcfdfefabc6",
+      "name": "Samakan Field (Google Jobs)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "40af44df-c9a8-44a1-84bc-b433d355a182",
+              "name": "uid",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "c90a6375-6d49-43ed-a052-07cb6828c5a5",
+              "name": "tittle",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "e35101e5-0c7b-4930-ad78-9eb216acbf4d",
+              "name": "company_name",
+              "value": "={{ $json.displayed_link }}",
+              "type": "string"
+            },
+            {
+              "id": "8e9ecf64-502b-47ff-a2c6-b2119738e34a",
+              "name": "location",
+              "value": "={{ ($json.snippet || '').match(/Location:\\s*([^.]+)/)?.[1]?.trim() || 'Tidak disebut' }}",
+              "type": "string"
+            },
+            {
+              "id": "d636b18b-325d-4faa-8d41-2b0dc9461aa9",
+              "name": "description",
+              "value": "={{ $json.snippet || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "795b5d0d-9a40-49bc-9e2e-6ae5301b1622",
+              "name": "source_link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "c003d535-6587-4587-abde-8458fdc3a007",
+              "name": "sumber",
+              "value": "Google Web",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1536,
+        512
+      ],
+      "id": "31cf2c80-4a8e-43e9-8282-c12cdf4c9764",
+      "name": "Samakan Field (Google)"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1520,
+        848
+      ],
+      "id": "d6477833-5ca2-4b38-8606-a655bd551e57",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "maxItems": 15
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        1072
+      ],
+      "id": "ff525a93-a8e9-4fe3-8891-925aa90bff06",
+      "name": "Limit1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set CV": {
+      "main": [
+        [
+          {
+            "node": "Bersih-bersoh Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bersih-bersoh Query": {
+      "main": [
+        [
+          {
+            "node": "Code in Python1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Bersih-bersoh Query",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rapikan Data": {
+      "main": [
+        [
+          {
+            "node": "Buang Agregator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Nilai Kecocokan",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Nilai Kecocokan",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nilai Kecocokan": {
+      "main": [
+        [
+          {
+            "node": "Gabung Hasil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Sort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Code in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gabung Hasil": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (Google)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request (Google Jobs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buang Agregator": {
+      "main": [
+        [
+          {
+            "node": "Samakan Field (Google)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (Google)": {
+      "main": [
+        [
+          {
+            "node": "Rapikan Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (Google Jobs)": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Samakan Field (Google Jobs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Samakan Field (Google)": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Samakan Field (Google Jobs)": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "Nilai Kecocokan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "81531876-c449-4852-8c21-795cf4b4a68a",
+  "meta": {
+    "instanceId": "16c9d18b1056adf87c6b1e1a2a60733d6e073a50a74af25b4fa4d1d9e3322fab"
+  },
+  "nodeGroups": [],
+  "id": "RT3NXFsqjTroPLRc",
+  "tags": []
+}
